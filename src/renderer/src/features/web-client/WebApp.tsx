@@ -1,7 +1,12 @@
 import { agentTemplateIdFromWebAppSearch, WEB_APP_AGENT_TEMPLATE_PARAM } from "@openbot/contracts/agent-template-links";
 import { companySignInErrorKey, WEB_APP_COMPANY_SIGN_IN_ERROR_PARAM } from "@openbot/contracts/company-sign-in";
 import { type FirstTouch, readFirstTouch } from "@openbot/contracts/first-touch";
-import { inviteUrlFromWebAppSearch, WEB_APP_INVITE_FIELDS } from "@openbot/contracts/invite-links";
+import {
+  inviteUrlFromWebAppSearch,
+  parseInviteUrl,
+  selfHostedApiOrigin,
+  WEB_APP_INVITE_FIELDS,
+} from "@openbot/contracts/invite-links";
 import { type AppVariant, type CentralAuthState, type CentralAuthUser, isAvatarColor } from "@openbot/contracts/ipc";
 import {
   type MarketplaceListingLink,
@@ -133,8 +138,22 @@ function takeAgentTemplateLink(): string | null {
 
 function takeInviteLink(): string | null {
   const url = new URL(window.location.href);
+  const origin = selfHostedApiOrigin(url.origin);
+  const options = { allowLocalDevelopmentApiUrl: import.meta.env.DEV, selfHostedApiOrigin: origin };
+  const fragment = new URLSearchParams(url.hash.slice(1));
+  if (origin && WEB_APP_INVITE_FIELDS.some((field) => fragment.has(field))) {
+    const invite = url.toString();
+    url.hash = "";
+    window.history.replaceState(window.history.state, "", url);
+    try {
+      parseInviteUrl(invite, options);
+      return invite;
+    } catch {
+      return null;
+    }
+  }
   if (!WEB_APP_INVITE_FIELDS.some((field) => url.searchParams.has(field))) return null;
-  const inviteUrl = inviteUrlFromWebAppSearch(url.search, { allowLocalDevelopmentApiUrl: import.meta.env.DEV });
+  const inviteUrl = inviteUrlFromWebAppSearch(url.search, options);
   for (const field of WEB_APP_INVITE_FIELDS) url.searchParams.delete(field);
   window.history.replaceState(window.history.state, "", url);
   return inviteUrl;

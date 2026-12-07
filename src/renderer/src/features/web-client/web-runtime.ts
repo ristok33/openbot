@@ -4,6 +4,7 @@ import {
   rasterImageMimeType,
 } from "@openbot/contracts/attachment-files";
 import { isAvatarMimeType } from "@openbot/contracts/avatar-images";
+import { createSelfHostedWebInviteUrl, selfHostedApiOrigin } from "@openbot/contracts/invite-links";
 import type {
   AccountUsage,
   AgentApproval,
@@ -1067,6 +1068,7 @@ export function createWebWorkspaceRuntime(
       },
       async createInvite(input) {
         const host = requireHost();
+        const origin = selfHostedApiOrigin(window.location.origin);
         const invite = input.email
           ? await runTeamEffect(directory.sendInviteEmail(host, { role: input.role, email: input.email }))
           : await runTeamEffect(directory.createInvite(host, input));
@@ -1078,7 +1080,7 @@ export function createWebWorkspaceRuntime(
           email: input.email ?? null,
           permanent: input.permanent ?? false,
           useCount: 0,
-          inviteUrl: invite.inviteUrl,
+          inviteUrl: origin && !input.email ? createSelfHostedWebInviteUrl(invite.inviteUrl, origin) : invite.inviteUrl,
         };
       },
       async updateMember(input) {

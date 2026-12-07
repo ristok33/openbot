@@ -78,6 +78,13 @@ export function createWebAppInvitePath(value: string, options: InviteLinkOptions
   return `${url.pathname}${url.search}`;
 }
 
+export function createSelfHostedWebInviteUrl(value: string, origin: string): string {
+  const url = new URL(createWebAppInvitePath(value, { selfHostedApiOrigin: origin }), origin);
+  url.hash = url.search.slice(1);
+  url.search = "";
+  return url.toString();
+}
+
 export const WEB_APP_INVITE_FIELDS: readonly string[] = INVITE_FIELDS;
 
 export function inviteUrlFromWebAppSearch(search: string, options: InviteLinkOptions = {}): string | null {
@@ -114,24 +121,28 @@ export function parseInviteUrl(value: string, options: InviteLinkOptions = {}): 
     url.protocol === "https:" && url.origin === OPENBOT_INVITE_ORIGIN && url.pathname === OPENBOT_INVITE_PATH;
   const customScheme =
     url.protocol === "openbot:" && url.hostname === "join" && (url.pathname === "" || url.pathname === "/");
+  const selfHostedWeb = isSelfHostedApiUrl(url, options) && url.pathname === "/app" && url.search === "";
+  const params = selfHostedWeb ? new URLSearchParams(url.hash.slice(1)) : url.searchParams;
   if (
-    (!canonical && !customScheme) ||
+    (!canonical && !customScheme && !selfHostedWeb) ||
     url.username !== "" ||
     url.password !== "" ||
     url.port !== "" ||
-    url.hash !== "" ||
-    !hasOnlyInviteFields(url.searchParams)
+    (!selfHostedWeb && url.hash !== "") ||
+    !hasOnlyInviteFields(params)
   ) {
     throw new Error("The OpenBot invitation link is invalid.");
   }
 
   const payload: InviteLinkPayload = {
-    apiUrl: url.searchParams.get("api") ?? "",
-    serverId: url.searchParams.get("server") ?? "",
-    fingerprint: url.searchParams.get("fingerprint") ?? "",
-    token: url.searchParams.get("invite") ?? "",
+    apiUrl: params.get("api") ?? "",
+    serverId: params.get("server") ?? "",
+    fingerprint: params.get("fingerprint") ?? "",
+    token: params.get("invite") ?? "",
   };
   validatePayload(payload, options);
+  if (selfHostedWeb && new URL(payload.apiUrl).origin !== url.origin)
+    throw new Error("The OpenBot invitation link is invalid.");
   return payload;
 }
 
