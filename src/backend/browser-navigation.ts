@@ -32,6 +32,15 @@ export function navigateAndWait(
   return watchNavigation(contents, initiate, timeoutMs, committedPage, end);
 }
 
+export function navigateToReadyPage(
+  contents: WebContents,
+  initiate: () => boolean | Promise<unknown>,
+): Effect.Effect<void, BrowserOperationError> {
+  return navigateAndWait(contents, initiate, 10_000, "keep", "ready").pipe(
+    Effect.catchIf(isCommittedNavigationTimeout, () => Effect.void),
+  );
+}
+
 export function waitForLoading(contents: WebContents, timeoutMs: number): Effect.Effect<void, BrowserOperationError> {
   return Effect.suspend(() =>
     contents.isLoading() ? watchNavigation(contents, undefined, timeoutMs, "stop", "load") : Effect.void,

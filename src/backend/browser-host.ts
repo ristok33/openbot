@@ -103,6 +103,7 @@ import {
   isCommittedNavigationTimeout,
   type NavigationEnd,
   navigateAndWait,
+  navigateToReadyPage,
   waitForLoading,
 } from "./browser-navigation";
 import { BrowserPageRequests } from "./browser-page-requests";
@@ -1235,7 +1236,7 @@ export class BrowserHost {
       Effect.gen({ self: this }, function* () {
         yield* untilStopped(
           tab,
-          navigateAndWait(tab.contents, () => navigateHistory(tab.contents, direction)),
+          navigateToReadyPage(tab.contents, () => navigateHistory(tab.contents, direction)),
         );
       }),
     );
@@ -1256,7 +1257,7 @@ export class BrowserHost {
           tab.focusOnCommit = true;
           yield* untilStopped(
             tab,
-            navigateAndWait(tab.contents, () => tab.contents.loadURL(normalizedUrl, browserLoadOptions())),
+            navigateToReadyPage(tab.contents, () => tab.contents.loadURL(normalizedUrl, browserLoadOptions())),
           ).pipe(
             Effect.catch((failure) =>
               this.#loadFailure(tab, failure, normalizedUrl).pipe(
@@ -1293,7 +1294,7 @@ export class BrowserHost {
         Effect.gen({ self: this }, function* () {
           return yield* untilStopped(
             tab,
-            navigateAndWait(tab.contents, () => {
+            navigateToReadyPage(tab.contents, () => {
               tab.contents.reloadIgnoringCache();
               return true;
             }),

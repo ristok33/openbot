@@ -712,6 +712,16 @@ async function main(): Promise<void> {
     await close(busy.tab.id);
 
     phase("slow-committed-page");
+    const manual = await open("/form");
+    await runCauseEffect(host.loadUrl(manual.tab.id, `${origin}/slow-console`));
+    assert.equal(manual.contents.getURL(), `${origin}/slow-console`);
+    assert(manual.contents.isLoading(), "The address bar stopped a usable page with a pending resource.");
+    await runCauseEffect(host.reload(manual.tab.id));
+    assert.equal(manual.contents.getURL(), `${origin}/slow-console`);
+    assert(manual.contents.isLoading(), "Reload stopped a usable page with a pending resource.");
+    await close(manual.tab.id);
+    recordCases("manual-navigation-keeps-page-loading", "manual-reload-keeps-page-loading");
+
     const slow = await open("/form");
     const slowNavigate = await call("navigate", {
       tabId: slow.tab.id,
