@@ -400,7 +400,6 @@ import { isReaderAuthor } from "../team/reader-identity";
 import type { ServerVaultOptions } from "../vault/ServerVaultPanel";
 import { createNearWalletStore } from "../vault/stores/near-wallet-store";
 import { createVaultStore } from "../vault/stores/vault-store";
-import { RailHelpMenu } from "../window/RailHelpMenu";
 import {
   openFirstSettingsSection,
   PersonalSettingsLink,
@@ -3402,14 +3401,7 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
                   </Show>
                 </>
               }
-              help={
-                <RailHelpMenu
-                  version={null}
-                  onOpenWhatsNew={() => void openWebDestination("changelog")}
-                  onOpenLink={(destination) => void openWebDestination(destination)}
-                  onOpenUrl={openWebLink}
-                />
-              }
+              help={null}
             />
             <WorkspaceFrame
               class="web-app-frame"

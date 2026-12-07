@@ -832,7 +832,7 @@ export function PageRail(props: PageRailProps) {
   const hideableItems = () => [
     ...(props.onCredits ? [{ id: "credits" as const, label: t("app.rail.credits") }] : []),
     ...(props.onMarketplace ? [{ id: "marketplace" as const, label: t("app.rail.marketplace") }] : []),
-    { id: "help" as const, label: t("app.help.label") },
+    ...(props.help ? [{ id: "help" as const, label: t("app.help.label") }] : []),
   ];
   return (
     <ContextMenu.Root modal={false}>
