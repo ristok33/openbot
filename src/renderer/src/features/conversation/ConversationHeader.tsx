@@ -133,6 +133,7 @@ export function ConversationHeader() {
       onOpenChat={openMainChat()}
       titleSelected={titleSelected()}
       pendingModel={pendingModel()}
+      hideModelPicker={props.hideHeaderModelPicker}
       modelPicker={{
         provider: settingsProvider(),
         foreignProvider: props.agent ? foreignProvider(props.agent.provider) : undefined,

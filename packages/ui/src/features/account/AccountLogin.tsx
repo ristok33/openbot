@@ -23,6 +23,7 @@ interface AccountLoginProps {
   onOpenCompanySignIn?: () => Promise<void>;
   consent?: JSX.Element;
   notice?: JSX.Element;
+  hideFooter?: boolean;
   language?: TranslatedLocale;
   onChangeLanguage?: () => void;
   inviteField?: boolean;
@@ -769,20 +770,22 @@ export function AccountLogin(props: AccountLoginProps) {
           </Button>
         )}
       </Show>
-      <footer class="account-login-page-footer" data-shown={emailFormShown() ? "true" : undefined}>
-        <div class="account-login-page-footer-start">
-          <Show when={props.inviteField}>
-            <InviteCorner code={inviteCode()} onChange={setInviteCode} onAdded={celebrate} />
-          </Show>
-        </div>
-        <div class="account-login-legal">
-          <p class="account-login-local-data">
-            <Lock size={14} aria-hidden="true" />
-            {t("account.login.localData")}
-          </p>
-          {props.notice}
-        </div>
-      </footer>
+      <Show when={!props.hideFooter}>
+        <footer class="account-login-page-footer" data-shown={emailFormShown() ? "true" : undefined}>
+          <div class="account-login-page-footer-start">
+            <Show when={props.inviteField}>
+              <InviteCorner code={inviteCode()} onChange={setInviteCode} onAdded={celebrate} />
+            </Show>
+          </div>
+          <div class="account-login-legal">
+            <p class="account-login-local-data">
+              <Lock size={14} aria-hidden="true" />
+              {t("account.login.localData")}
+            </p>
+            {props.notice}
+          </div>
+        </footer>
+      </Show>
       <For each={bursts()}>{(burst) => <Confetti origin={burst.origin} />}</For>
     </main>
   );

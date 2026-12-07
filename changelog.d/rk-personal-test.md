@@ -1,6 +1,8 @@
 ### Changed
 
 - Hide the Help button and its menu in the web app sidebar.
+- Remove the usage-sharing prompt and footer from web sign-in.
+- Remove the duplicate model picker from the web chat header.
 
 ### Fixed
 

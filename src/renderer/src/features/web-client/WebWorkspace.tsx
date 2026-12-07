@@ -4490,6 +4490,7 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
                   availableRoutineIds={availableRoutineIds()}
                   routines={routineSnapshot()?.routines}
                   modelOptions={models()}
+                  hideHeaderModelPicker
                   threads={threads()}
                   messages={view.messages}
                   messageReferences={view.messageReferences()}

@@ -15,6 +15,7 @@ export interface ConversationHeaderProps {
   agent: AgentProfile | null | undefined;
   title?: JSX.Element | undefined;
   modelPicker: ComponentProps<typeof ProviderModelPicker>;
+  hideModelPicker?: boolean | undefined;
   pendingModel?: ConversationHeaderPendingModel | undefined;
   onSettingsIntent: () => void;
   onOpenSettings: () => void;
@@ -168,7 +169,7 @@ export function ConversationHeader(props: ConversationHeaderProps) {
             );
           }}
         </Show>
-        <Show when={props.agent}>
+        <Show when={props.agent && !props.hideModelPicker}>
           <ProviderModelPicker {...props.modelPicker} />
         </Show>
         <Show when={props.remoteControl}>

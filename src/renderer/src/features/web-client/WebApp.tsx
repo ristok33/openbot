@@ -27,12 +27,9 @@ import type { DesktopAnalyticsProperties } from "../../analytics";
 import {
   configureWebReports,
   reportNotification,
-  setWebAccountPending,
   setWebReportsEnabled,
   webAccountPending,
-  webAnalyticsDefault,
   webKeepsOff,
-  webReportsAgreed,
   webReportsEnabled,
 } from "../../error-reports";
 import { StaticI18nProvider } from "../../i18n-context";
@@ -41,8 +38,6 @@ import { ChatChartProvider } from "../conversation/chat-chart";
 import { clearStoredQueueEdit, clearStoredThreadQueueEdit } from "../conversation/composer-draft";
 import { clearStoredComposerDrafts } from "../conversation/composer-draft-storage";
 import { clearStorageUsageCache } from "../files/storage-usage";
-import { AnalyticsConsentRow, ConsentNotice } from "../onboarding/AnalyticsConsent";
-import { createOnboardingTeam, onboardingSessionSeed } from "../onboarding/onboarding-avatars";
 import { deleteRemoteWorkspaceFrames } from "../servers/remote-workspace-frame";
 import { WindowBackdropBubbles } from "../window/backdrop-bubbles";
 import { keepCachedWorkflows } from "../workflows/workflow-cache";
@@ -221,15 +216,6 @@ function WebAppContent(props: { createRuntime?: WebRuntimeFactory }) {
         .catch(() => undefined);
     },
   );
-  const analyticsOnHere = webAnalyticsDefault();
-  const [analyticsAgreed, setAnalyticsAgreed] = createSignal(webReportsAgreed());
-  const [analyticsChoice, setAnalyticsChoice] = createSignal(webReportsEnabled());
-  let analyticsTouched = false;
-  function resetAnalyticsBox() {
-    setAnalyticsAgreed(webReportsAgreed());
-    setAnalyticsChoice(webReportsEnabled());
-    analyticsTouched = false;
-  }
   const [agentTemplateId, setAgentTemplateId] = createSignal(takeAgentTemplateLink());
   const [inviteUrl, setInviteUrl] = createSignal(takeInviteLink());
   const [pluginSlug, setPluginSlug] = createSignal(takePluginLink());
@@ -294,7 +280,6 @@ function WebAppContent(props: { createRuntime?: WebRuntimeFactory }) {
       clearStoredQueueEdit();
       clearStoredThreadQueueEdit();
     }
-    resetAnalyticsBox();
   }
   const accountFetch: typeof fetch = async (input, init) => {
     const generation = sessionGeneration;
@@ -465,11 +450,6 @@ function WebAppContent(props: { createRuntime?: WebRuntimeFactory }) {
   let emailStart: { email: string; idempotencyKey: string; startedAt: number } | null = null;
   async function start(email: string) {
     if (Date.now() < state.resendAt) throw new Error(text.t("webClient.login.wait"));
-    if (!analyticsAgreed()) {
-      setWebReportsEnabled(analyticsChoice());
-      if (analyticsTouched) setWebAccountPending(analyticsChoice());
-      import("./web-analytics").then((module) => module.followWebReportsPreference()).catch(() => undefined);
-    }
     const attempt =
       emailStart?.email === email && Date.now() - emailStart.startedAt < EMAIL_START_KEY_LIFE_MS
         ? emailStart
@@ -602,7 +582,6 @@ function WebAppContent(props: { createRuntime?: WebRuntimeFactory }) {
     };
   });
   const variant: AppVariant = import.meta.env.DEV ? "dev" : "production";
-  const consentAgents = createOnboardingTeam(onboardingSessionSeed(), 3);
   const languagePreference = createWebLanguagePreference();
   const appearancePreference = createWebAppearancePreference();
   onSettled(() => syncWebChatBackground());
@@ -645,6 +624,7 @@ function WebAppContent(props: { createRuntime?: WebRuntimeFactory }) {
                       onRequestEmailCode={start}
                       onVerifyEmailCode={verify}
                       inviteField
+                      hideFooter
                       initialInviteCode={readReferralCode(() => window.localStorage, Date.now()) ?? undefined}
                       revealed={!loadingShown()}
                       onOpenCompanySignIn={() =>
@@ -658,25 +638,6 @@ function WebAppContent(props: { createRuntime?: WebRuntimeFactory }) {
                           draft.resendAt = 0;
                         });
                       }}
-                      consent={
-                        <Show when={!analyticsAgreed() && !analyticsOnHere}>
-                          <AnalyticsConsentRow
-                            class="web-consent-row"
-                            checked={analyticsChoice()}
-                            agents={consentAgents}
-                            onChange={(checked) => {
-                              analyticsTouched = true;
-                              setAnalyticsChoice(checked);
-                            }}
-                          />
-                        </Show>
-                      }
-                      notice={
-                        <ConsentNotice
-                          onOpenTerms={() => window.open("/terms", "_blank", "noopener")}
-                          onOpenPrivacy={() => window.open("/privacy", "_blank", "noopener")}
-                        />
-                      }
                     />
                   </Show>
                 }
