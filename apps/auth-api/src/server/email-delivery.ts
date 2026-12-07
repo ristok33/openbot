@@ -73,6 +73,23 @@ export function createEmailCodeDelivery(
     return { send: (message) => deliver(analytics, "sign_in_code", senders, prepareEmailCode(message)) };
   }
 
+  const cloudflare = bindings.EMAIL_FALLBACK;
+  const from = bindings.EMAIL_FROM?.trim();
+  if (cloudflare && from) {
+    return {
+      send: (message) =>
+        prepareEmailCode(message).pipe(
+          Effect.flatMap((prepared) =>
+            trackedFallback(
+              analytics,
+              "sign_in_code",
+              sendThroughCloudflare(cloudflare, from, prepared, CLOUDFLARE_SEND_TIMEOUT_MS),
+            ),
+          ),
+        ),
+    };
+  }
+
   const webhookUrl = bindings.EMAIL_DELIVERY_WEBHOOK_URL?.trim();
   if (!webhookUrl) return null;
   const url = new URL(webhookUrl);
@@ -354,6 +371,7 @@ function readSmtpConfig(bindings: EmailDeliveryBindings): SmtpEmailConfig | null
   };
   const configuredCount = Object.values(values).filter((value) => value !== undefined && value !== "").length;
   if (configuredCount === 0) return null;
+  if (configuredCount === 1 && values.from && bindings.EMAIL_FALLBACK) return null;
   if (
     configuredCount !== Object.keys(values).length ||
     !values.host ||
