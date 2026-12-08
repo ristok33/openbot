@@ -254,6 +254,105 @@
 .channel-create-dialog .channel-dialog-header {
   padding: var(--channel-dialog-inset);
 }
+
+.channel-goals-entry {
+  display: flex;
+  justify-content: flex-end;
+  padding-inline: var(--openbot-space-3);
+}
+
+.channel-goals-body {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  gap: var(--openbot-space-4);
+  overflow-y: auto;
+  padding: 0 var(--channel-dialog-inset) var(--channel-dialog-inset);
+}
+
+.channel-goal-chat-log {
+  display: flex;
+  flex-direction: column;
+  gap: var(--openbot-space-2);
+  max-height: 36dvh;
+  overflow-y: auto;
+}
+
+.channel-goal-chat-prompt,
+.channel-goal-chat-answer {
+  margin: 0;
+  padding: var(--openbot-space-2) var(--openbot-space-3);
+  border-radius: var(--openbot-radius-md);
+  overflow-wrap: anywhere;
+}
+
+.channel-goal-chat-prompt {
+  align-self: flex-start;
+  background: var(--openbot-bg-surface-raised);
+}
+
+.channel-goal-chat-answer {
+  align-self: flex-end;
+  background: var(--openbot-bg-control-active);
+}
+
+.channel-goal-chat-compose {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--openbot-space-2);
+}
+
+.channel-goals-form,
+.channel-goals-job {
+  display: grid;
+  min-width: 0;
+  gap: var(--openbot-space-2);
+}
+
+.channel-goals-form > .ui-button,
+.channel-goals-job > .ui-button {
+  justify-self: start;
+}
+
+.channel-goals-actions,
+.channel-goals-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--openbot-space-3);
+}
+
+.channel-goals-job {
+  border-block-start: 1px solid var(--openbot-border);
+  padding-block: var(--openbot-space-2);
+}
+
+.channel-goals-job p,
+.channel-goals-metrics dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.channel-goals-job-status,
+.channel-goals-metrics dt {
+  color: var(--openbot-text-secondary);
+  font-size: var(--openbot-text-sm);
+}
+
+.channel-goals-job-title,
+.channel-goals-job-preview {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+}
+
+.channel-goals-job-title {
+  -webkit-line-clamp: 2;
+}
+
+.channel-goals-job-preview {
+  -webkit-line-clamp: 3;
+}
 .channel-create-dialog .channel-dialog-header .ui-button svg {
   width: var(--openbot-space-4);
   height: var(--openbot-space-4);

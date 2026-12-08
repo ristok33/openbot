@@ -1,4 +1,5 @@
 import { INPUT_LIMITS } from "./input-limits";
+import type { AgentTaskHold, AgentTaskOutcome, AgentTaskState } from "./ipc-agent-tasks";
 import type { AvatarImageInput } from "./ipc-agents";
 import { isBoundedString, isIdentifier } from "./ipc-bounded-values";
 import { isChannelFolderPaths } from "./ipc-channel-folders";
@@ -95,6 +96,40 @@ export interface Channel extends ChannelDraft {
   createdAt: string;
   imageUrl?: string | null;
   folders?: string[];
+}
+
+export interface ChannelGoalDraft {
+  period: string;
+  title: string;
+  metric: string;
+  baseline: number;
+  target: number;
+  actual: number | null;
+}
+
+export interface ChannelGoal extends ChannelGoalDraft {
+  id: string;
+  channelId: string;
+}
+
+export interface ChannelGoalJobLink {
+  goalId: string;
+  channelId: string;
+  contribution: string;
+}
+
+export interface ChannelGoalJob {
+  agentId: string;
+  taskId: string;
+  title: string;
+  state: AgentTaskState;
+  outcome: AgentTaskOutcome | null;
+  hold: AgentTaskHold | null;
+  contribution: string;
+  progress: string | null;
+  blocker: string | null;
+  needsHuman: boolean;
+  deliverable: string | null;
 }
 
 export interface SetChannelImageInput {

@@ -18,6 +18,7 @@ import {
   type AttachmentSummary,
   agentTaskLimit,
   type BranchAgentTaskInput,
+  type ChannelGoalJobLink,
   type ConversationMessage,
   type ConversationSnapshot,
   fitAgentTaskTitle,
@@ -220,11 +221,17 @@ export class AgentTasks implements TaskLanes {
     return task;
   }
 
-  create(agentId: string, text: string, origin: AgentThreadOrigin): AgentThreadRecord {
+  create(agentId: string, text: string, origin: AgentThreadOrigin, goal?: ChannelGoalJobLink): AgentThreadRecord {
     const title = taskTitle(text);
     if (!title) throw new Error(sourceText("error.backend.threadTitleRequired"));
     this.#requireRoom(agentId);
-    const task = this.#store.create({ agentId, origin, title, titleSource: origin === "agent" ? "agent" : "auto" });
+    const task = this.#store.create({
+      agentId,
+      origin,
+      title,
+      titleSource: origin === "agent" ? "agent" : "auto",
+      goal,
+    });
     this.#conversation.registerTaskThread(agentId, task.threadId);
     return task;
   }

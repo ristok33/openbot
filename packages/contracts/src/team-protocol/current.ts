@@ -92,6 +92,7 @@ import { TEAM_CHANNEL_ATTENTION_CAPABILITY } from "./channel-attention-v1";
 import { CHANNEL_BROWSER_CAPABILITY } from "./channel-browser-v1";
 import { CHANNEL_COMPACT_AVAILABILITY_CAPABILITY } from "./channel-compact-availability-v1";
 import { CHANNEL_FOLDERS_CAPABILITY } from "./channel-folders-v1";
+import { CHANNEL_GOALS_CAPABILITY } from "./channel-goals-v1";
 import { CHANNEL_ISOLATION_CAPABILITY } from "./channel-isolation-v1";
 import { CHANNEL_PAGE_TASKS_CAPABILITY } from "./channel-page-tasks-v1";
 import { CHANNEL_PICTURE_CAPABILITY } from "./channel-picture-v1";
@@ -987,6 +988,7 @@ const TEAM_CAPABILITY_REGISTRY = [
   [ATTACHMENT_RANGES_CAPABILITY, V10],
   [PROVIDER_ACCOUNTS_EVENTS_CAPABILITY, V10],
   [AGENT_TURN_RETRY_CAPABILITY, V10],
+  [CHANNEL_GOALS_CAPABILITY, V10],
 ] as const satisfies readonly (readonly [string, TeamCapabilityPlacement])[];
 
 export const TEAM_CURRENT_CAPABILITIES = TEAM_CAPABILITY_REGISTRY.map(([capability]) => capability);

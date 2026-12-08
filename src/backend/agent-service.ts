@@ -44,6 +44,8 @@ import type {
   BranchAgentTaskInput,
   CancelMcpSignInInput,
   CapabilityState,
+  ChannelGoalJob,
+  ChannelGoalJobLink,
   ChannelMemory,
   ChannelRoutine,
   ChannelRoutineRun,
@@ -7127,6 +7129,36 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     return this.#tasks.snapshot(agentId);
   }
 
+  goalJobs(channelId: string, goalId: string, canViewAgent: (agentId: string) => boolean): ChannelGoalJob[] {
+    const prompts = this.pendingPrompts();
+    return this.channels.store.goals
+      .jobs(channelId, goalId)
+      .filter(({ agentId }) => canViewAgent(agentId))
+      .map((link) => {
+        const task = this.#tasks.publicTask(this.#tasks.require(link.agentId, link.taskId));
+        const prompt = prompts.find((entry) => entry.threadId === task.threadId);
+        const reply =
+          task.outcome === "completed"
+            ? this.#store.database
+                .readConversationPage(task.agentId, task.threadId, { type: "latest" }, 20)
+                .messages.findLast(
+                  (message) => message.author === "assistant" && message.status === "completed" && message.text.trim(),
+                )
+            : undefined;
+        return {
+          ...link,
+          title: task.title,
+          state: task.state,
+          outcome: task.outcome,
+          hold: task.hold,
+          progress: task.progress,
+          blocker: prompt?.questions[0]?.question ?? task.error?.slice(0, 2000) ?? null,
+          needsHuman: prompt !== undefined,
+          deliverable: reply?.text.trim().slice(0, 500) ?? null,
+        };
+      });
+  }
+
   listArchivedTasks(input: ListArchivedAgentTasksInput): ArchivedAgentTasksPage {
     return this.#tasks.archivedPage(input.agentId, input.before);
   }
@@ -7195,8 +7227,9 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     sender?: ConversationMessageSender,
     timezone?: string,
     fromChrome = false,
+    goal?: ChannelGoalJobLink,
   ): Effect.fn.Return<AgentTask, AgentLifecycleFailed> {
-    if (!input.clientMessageId) return yield* this.#startTask(input, sender, timezone, fromChrome);
+    if (!input.clientMessageId) return yield* this.#startTask(input, sender, timezone, fromChrome, goal);
     const key = userSendKey(sender, input.agentId, input.clientMessageId);
     const pending = this.#pendingTaskStarts.get(key);
     if (pending) return yield* Deferred.await(pending);
@@ -7206,7 +7239,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     if (startedTaskId) this.#mailbox.forgetIdempotencyKey(key);
     const start = Deferred.makeUnsafe<AgentTask, AgentLifecycleFailed>();
     this.#pendingTaskStarts.set(key, start);
-    return yield* this.#startTask(input, sender, timezone, fromChrome).pipe(
+    return yield* this.#startTask(input, sender, timezone, fromChrome, goal).pipe(
       Effect.onExit((exit) => Deferred.done(start, exit)),
       Effect.ensuring(Effect.sync(() => this.#pendingTaskStarts.delete(key))),
     );
@@ -7218,13 +7251,14 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     sender: ConversationMessageSender | undefined,
     timezone: string | undefined,
     fromChrome: boolean,
+    goal: ChannelGoalJobLink | undefined,
   ): Effect.fn.Return<AgentTask, AgentLifecycleFailed> {
     const task = yield* lifecycleStep("start task", () => {
       if (!this.listAgents().some((agent) => agent.id === input.agentId))
         throw new Error(sourceText("error.agent.unknown", { id: input.agentId }));
       const firstDraft = input.attachmentDraftIds?.[0];
       const titleText = input.text.trim() || (firstDraft ? (this.#mailbox.draftName(firstDraft) ?? "") : "");
-      return this.#tasks.create(input.agentId, titleText, "user");
+      return this.#tasks.create(input.agentId, titleText, "user", goal);
     });
     this.#tasks.changed(task.agentId);
     yield* this.sendMessage(

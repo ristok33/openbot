@@ -271,6 +271,7 @@ import {
   CHANNEL_FOLDERS_CAPABILITY,
   CHANNEL_FOLDERS_ROUTES,
 } from "@openbot/contracts/team-protocol/channel-folders-v1";
+import { CHANNEL_GOALS_CAPABILITY, CHANNEL_GOALS_ROUTES } from "@openbot/contracts/team-protocol/channel-goals-v1";
 import {
   CHANNEL_PICTURE_CAPABILITY,
   CHANNEL_PICTURE_ROUTES,
@@ -2206,6 +2207,7 @@ let longThreadQueue = false;
 let queuedTaskHold: AgentTaskHold | null = null;
 const fakeAgentTasks: TeamApiAgentTasks = {
   listAgents: () => agents,
+  goalJobs: () => [],
   listTasks: (agentId) => {
     record("listTasks", agentId);
     const task = (id: string, queue: QueueDelivery[]): AgentTask => ({
@@ -13136,11 +13138,55 @@ try {
       mailbox,
       browser,
       channels: pictures,
+      agentTasks: fakeAgentTasks,
       now: () => clock,
       logger: createOpenBotLogger("team-api-e2e-channels", (line) => logged.push(line)),
     });
     const at = `http://127.0.0.1:${await Effect.runPromise(channelHost.start())}`;
     const channelId = "channel-pictures";
+    const goalUse = {
+      base: at,
+      token: adaToken,
+      protocol: TEAM_PROTOCOL_V10,
+      capabilities: [CHANNEL_GOALS_CAPABILITY],
+    };
+    const goalId = "goal-december-tpv";
+    const goalDraft = {
+      period: "2026-12",
+      title: "December TPV",
+      metric: "USD",
+      baseline: 930000,
+      target: 1300000,
+      actual: null,
+    };
+    const savedGoal = await call("POST", CHANNEL_GOALS_ROUTES.save, {
+      ...goalUse,
+      json: { channelId, goalId, draft: goalDraft },
+    });
+    const listedGoals = await call("POST", CHANNEL_GOALS_ROUTES.list, { ...goalUse, json: { channelId } });
+    const goalJobs = await call("POST", CHANNEL_GOALS_ROUTES.jobs, { ...goalUse, json: { channelId, goalId } });
+    const oldGoals = await call("POST", CHANNEL_GOALS_ROUTES.list, {
+      ...goalUse,
+      capabilities: [],
+      json: { channelId },
+    });
+    const memberSave = await call("POST", CHANNEL_GOALS_ROUTES.save, {
+      ...goalUse,
+      token: bobToken,
+      json: { channelId, goalId, draft: goalDraft },
+    });
+    check(
+      "a channel goal persists and the API checks capability and edit access",
+      savedGoal.status === 200 &&
+        field(savedGoal.body, "actual") === null &&
+        listedGoals.status === 200 &&
+        field(list(listedGoals.body)[0], "target") === 1300000 &&
+        goalJobs.status === 200 &&
+        list(goalJobs.body).length === 0 &&
+        oldGoals.status === 400 &&
+        memberSave.status === 403,
+      [summary(savedGoal), summary(listedGoals), summary(goalJobs), summary(oldGoals), summary(memberSave)],
+    );
     const pictured = [CHANNEL_CHATS_CAPABILITY, CHANNEL_PICTURE_CAPABILITY];
     const use = { base: at, token: adaToken, protocol: TEAM_PROTOCOL_V9, capabilities: pictured };
     const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52]);

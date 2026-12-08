@@ -23,6 +23,7 @@ import {
 import { markdownPreviewText } from "@openbot/contracts/markdown-preview-text";
 import { type DynamicRecord, isDynamicRecord, isString } from "@openbot/contracts/runtime-values";
 import { sourceText } from "@openbot/i18n/source";
+import { ChannelGoalStore } from "./channel-goal-store";
 import { changesModelContent } from "./channel-history";
 import { deleteAggregateHistory, deleteReceiptsOf, deleteThreadAttachments } from "./database/database-core";
 import {
@@ -227,11 +228,14 @@ export class ChannelStore {
   #countsDataVersion: unknown = null;
 
   #memberFolders: { connection: DatabaseSync; folders: ReadonlyMap<string, readonly string[]> } | null = null;
+  readonly goals: ChannelGoalStore;
 
   constructor(
     readonly database: OpenBotDatabase,
     private readonly memberFoldersChanged: (agentIds: readonly string[]) => void = () => {},
-  ) {}
+  ) {
+    this.goals = new ChannelGoalStore(database);
+  }
 
   memberFolders(agentId: string): readonly string[] {
     const connection = this.database.connection;
@@ -1136,6 +1140,7 @@ export class ChannelStore {
         ]) {
           db.prepare(`DELETE FROM ${table} WHERE channel_id = ?`).run(channelId);
         }
+        db.prepare("DELETE FROM channel_goals WHERE channel_id = ?").run(channelId);
         db.prepare("DELETE FROM projection_channels WHERE channel_id = ?").run(channelId);
 
         for (const threadId of threadIds) {

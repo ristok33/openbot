@@ -387,6 +387,7 @@ export type TeamApiAgentTasks = Pick<
   AgentService,
   | "listAgents"
   | "listTasks"
+  | "goalJobs"
   | "listArchivedTasks"
   | "readTask"
   | "readTaskPage"

@@ -15,6 +15,7 @@ import {
   agentFastModeSettings,
   CHANNEL_CHATS_CAPABILITY,
   CHANNEL_TASK_CANCEL_CAPABILITY,
+  type ChannelGoalDraft,
   type ChannelSummary,
   type ClientAgentModelOption,
   canAdministerServer,
@@ -65,6 +66,12 @@ import { BROWSER_PROXIES_CAPABILITY } from "@openbot/contracts/team-protocol/bro
 import { TEAM_BROWSER_VIEW_CAPABILITY } from "@openbot/contracts/team-protocol/browser-view-v1";
 import { CHANNEL_BROWSER_CAPABILITY } from "@openbot/contracts/team-protocol/channel-browser-v1";
 import { CHANNEL_FOLDERS_CAPABILITY } from "@openbot/contracts/team-protocol/channel-folders-v1";
+import {
+  CHANNEL_GOALS_CAPABILITY,
+  CHANNEL_GOALS_ROUTES,
+  decodeChannelGoalJobs,
+  decodeChannelGoals,
+} from "@openbot/contracts/team-protocol/channel-goals-v1";
 import { CHANNEL_ISOLATION_CAPABILITY } from "@openbot/contracts/team-protocol/channel-isolation-v1";
 import { CHANNEL_PICTURE_CAPABILITY } from "@openbot/contracts/team-protocol/channel-picture-v1";
 import { CHAT_HISTORY_CAPABILITY } from "@openbot/contracts/team-protocol/chat-history-v1";
@@ -307,10 +314,12 @@ import { createRemoteAgentAdmin, updateRemoteAgent } from "../agents/remote-agen
 import type { ServerBrowserProfilesOptions } from "../browser/ServerBrowserProfilesPanel";
 import { createBrowserProfilesStore } from "../browser/stores/browser-profiles-store";
 import { ChannelErrorNotice } from "../channels/ChannelConversationParts";
+import { ChannelGoals } from "../channels/ChannelGoals";
 import { createChannelConversation } from "../channels/channel-conversation";
 import { readChannelSelection, writeChannelSelection } from "../channels/channel-selection";
 import { ChannelsControllerProvider } from "../channels/channels-context";
 import { createChannelsController } from "../channels/channels-controller";
+import { GoalCreationChat } from "../channels/GoalCreationChat";
 import { globalSearchChannels } from "../channels/global-search-channels";
 import { createConnectorRegistry, createConnectorSet } from "../connectors/connector-registry";
 import { hostMessagingApi } from "../connectors/host-messaging-port";
@@ -690,6 +699,8 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
     onJoin: () => setJoinOpen(true),
   });
   const [creating, setCreating] = createSignal(false);
+  const [goalCreator, setGoalCreator] = createSignal<{ serverId: string; channelId?: string | undefined } | null>(null);
+  const [requestedGoal, setRequestedGoal] = createSignal<{ channelId: string; goalId: string } | null>(null);
   const [agentAvatar, setAgentAvatar] = createSignal(newAgentAvatar());
   const [mobilePane, setMobilePane] = createSignal<WebMobilePane>("conversation");
   const [settingsRequest, setSettingsRequest] = createSignal<AgentSettingsRequest | null>(null);
@@ -1114,6 +1125,13 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
   }
   const eventsEnabled = () =>
     workspace.state.capabilities.includes(EVENTS_CAPABILITY) && canAdministerServer(workspace.state.host?.role);
+  function saveChannelGoal(channelId: string, goalId: string, draft: ChannelGoalDraft, serverId?: string) {
+    return hostRequest(serverId)("POST", CHANNEL_GOALS_ROUTES.save, () => undefined, {
+      channelId,
+      goalId,
+      draft: { ...draft },
+    });
+  }
   const routineRecoveryEnabled = () =>
     eventsEnabled() && workspace.state.capabilities.includes(ROUTINE_RECOVERY_CAPABILITY);
   const webhookTestsEnabled = () => eventsEnabled() && workspace.state.capabilities.includes(WEBHOOK_TESTS_CAPABILITY);
@@ -2266,6 +2284,19 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
     workspace.state.capabilities.includes(CHANNEL_CHATS_CAPABILITY) &&
     Boolean(workspace.runtime.channels);
   const channelsListed = () => channelsSupported();
+  const goalCreationSupported = () =>
+    channelsListed() &&
+    workspace.state.status === "online" &&
+    workspace.state.capabilities.includes(CHANNEL_GOALS_CAPABILITY) &&
+    canAdministerServer(workspace.state.host?.role);
+  function openGoalCreator(channelId?: string) {
+    const serverId = server()?.id;
+    if (serverId) setGoalCreator({ serverId, channelId });
+  }
+  const requestedChannelGoal = (channelId: string) => {
+    const request = requestedGoal();
+    return request?.channelId === channelId ? request.goalId : undefined;
+  };
   const sidebarChannels = () =>
     !channels.state.listed && (workspace.state.status !== "online" || channelsSupported())
       ? workspace.state.frameChannels
@@ -3740,6 +3771,7 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
                       showingArchivedChannels={channelsListed() && channels.state.archived}
                       onToggleArchivedChannels={channelsListed() ? channels.toggleArchived : undefined}
                       onCreateChannel={channelsListed() ? channels.create : undefined}
+                      onCreateGoal={goalCreationSupported() ? openGoalCreator : undefined}
                       onMarkAllRead={
                         workspace.state.status === "online"
                           ? () => {
@@ -4186,6 +4218,42 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
                     onFreeUpSpace={(serverId) => void openServerSettings(serverId, null, "storage")}
                   />
                   <ChannelCreateOverlay />
+                  <Show when={goalCreator()?.serverId === server()?.id ? goalCreator() : null} keyed>
+                    {(creation) => (
+                      <GoalCreationChat
+                        channels={channels.state.channels.filter((channel) => !channel.archived)}
+                        agents={workspace.profiles()}
+                        channelId={creation.channelId}
+                        createChannel={async (channelId, operationId, name, agentId) => {
+                          if (
+                            server()?.id !== creation.serverId ||
+                            !(await channels.command({
+                              type: "save",
+                              channelId,
+                              operationId,
+                              draft: {
+                                name,
+                                title: "",
+                                instructions: "",
+                                members: [{ agentId }],
+                                leadAgentId: agentId,
+                              },
+                            }))
+                          )
+                            throw new Error(t("channel.error.update"));
+                        }}
+                        saveGoal={(channelId, goalId, draft) =>
+                          saveChannelGoal(channelId, goalId, draft, creation.serverId)
+                        }
+                        onClose={() => setGoalCreator(null)}
+                        onSaved={(channelId, goalId) => {
+                          setGoalCreator(null);
+                          setRequestedGoal({ channelId, goalId });
+                          openChannel(channelId);
+                        }}
+                      />
+                    )}
+                  </Show>
                   <GlobalSearchOverlay
                     open={searchOpen()}
                     agents={searchAgents()}
@@ -4340,7 +4408,42 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
                       <Conversation
                         runtime={runtime}
                         channel={channelView.source}
-                        notice={<ChannelErrorNotice />}
+                        notice={
+                          <>
+                            <ChannelErrorNotice />
+                            <Show when={workspace.state.capabilities.includes(CHANNEL_GOALS_CAPABILITY)}>
+                              <ChannelGoals
+                                api={{
+                                  list: () =>
+                                    hostRequest()("POST", CHANNEL_GOALS_ROUTES.list, decodeChannelGoals, { channelId }),
+                                  save: (goalId, draft) => saveChannelGoal(channelId, goalId, draft),
+                                  jobs: (goalId) =>
+                                    hostRequest()("POST", CHANNEL_GOALS_ROUTES.jobs, decodeChannelGoalJobs, {
+                                      channelId,
+                                      goalId,
+                                    }),
+                                  start: (goalId, input) =>
+                                    hostRequest()("POST", CHANNEL_GOALS_ROUTES.start, () => undefined, {
+                                      channelId,
+                                      goalId,
+                                      ...input,
+                                    }),
+                                }}
+                                agents={workspace.profiles()}
+                                mayEdit={canAdministerServer(workspace.state.host?.role)}
+                                archived={channels.state.page?.channel.archived === true}
+                                onCreateGoal={goalCreationSupported() ? () => openGoalCreator(channelId) : undefined}
+                                requestedGoalId={requestedChannelGoal(channelId)}
+                                onRequestedGoalOpened={() => setRequestedGoal(null)}
+                                openJob={(agentId, taskId) => {
+                                  agentThreads()?.tabs.open(agentId, taskId);
+                                  setMobilePane("conversation");
+                                  void select(agentId);
+                                }}
+                              />
+                            </Show>
+                          </>
+                        }
                         connectors={connectors}
                         agentStatus={workspace.state.status === "online" ? providerAdmin.status() : CONNECTING_STATUS}
                         agent={undefined}

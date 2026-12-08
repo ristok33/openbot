@@ -108,6 +108,9 @@ export const messages = defineMessages("error.backend", {
   "error.backend.channelCompactProviderUnavailable":
     "The provider of the channel members does not work now. Refresh the providers, then compact the channel again.",
   "error.backend.channelArchived": "Restore this channel before sending messages or changing tasks.",
+  "error.backend.channelGoalInvalid": "Enter a month, a goal, a metric, and different baseline and target values.",
+  "error.backend.channelGoalJobInvalid": "Enter the job brief and how it contributes to the goal.",
+  "error.backend.channelGoalUnavailable": "This channel goal is unavailable.",
   "error.backend.channelArchiveRunning": "Stop the running work in this channel, then delete it.",
   "error.backend.channelReferenceUnavailable": "The referenced channel message is unavailable.",
   "error.backend.channelTaskNotFound": "Channel task not found.",

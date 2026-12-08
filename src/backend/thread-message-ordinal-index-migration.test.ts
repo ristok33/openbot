@@ -80,7 +80,7 @@ function expectUpgraded(db: DatabaseSync, before: ReturnType<typeof contents>): 
   expect(nextOrdinalPlan(db).some((detail) => detail.includes("thread_messages_ordinal"))).toBe(true);
   expect(nextOrdinal(db, "openbot-thread-agent-chief")).toEqual({ ordinal: 3 });
   expect(nextOrdinal(db, "openbot-thread-agent-helper")).toEqual({ ordinal: 2 });
-  expect(db.prepare("SELECT MAX(version) AS version FROM schema_migrations").get()).toEqual({ version: 74 });
+  expect(db.prepare("SELECT MAX(version) AS version FROM schema_migrations").get()).toEqual({ version: 75 });
   expect(db.prepare("PRAGMA foreign_keys").get()).toEqual({ foreign_keys: 1 });
   expect(db.prepare("PRAGMA foreign_key_check").all()).toEqual([]);
   expect(db.prepare("PRAGMA integrity_check").get()).toEqual({ integrity_check: "ok" });

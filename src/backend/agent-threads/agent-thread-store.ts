@@ -6,6 +6,7 @@ import {
   type AgentTaskOutcome,
   type AttachmentSummary,
   CHANNEL_RESUME_ITEM_TYPE,
+  type ChannelGoalJobLink,
   type ConversationMessage,
 } from "@openbot/contracts/ipc";
 import { type DynamicRecord, isDynamicRecord, isOneOf, isString } from "@openbot/contracts/runtime-values";
@@ -71,6 +72,7 @@ export interface AgentThreadInput {
   title: string;
   titleSource: Exclude<AgentThreadTitleSource, "user">;
   routineId?: string;
+  goal?: ChannelGoalJobLink;
 }
 
 const SELECT_THREAD = "SELECT *, COALESCE(legacy_task_id, thread_id) AS task_id FROM projection_agent_threads";
@@ -404,6 +406,17 @@ export class AgentThreadStore {
           sequence,
           input.routineId ?? null,
         );
+        if (input.goal) {
+          const result = db
+            .prepare(`
+            INSERT INTO channel_goal_jobs (thread_id, goal_id, contribution)
+            SELECT ?, goals.goal_id, ? FROM channel_goals AS goals
+            JOIN projection_channels AS channels ON channels.channel_id = goals.channel_id
+            WHERE goals.goal_id = ? AND goals.channel_id = ? AND json_extract(channels.channel_json, '$.archived') IS NOT 1
+          `)
+            .run(threadId, input.goal.contribution, input.goal.goalId, input.goal.channelId);
+          if (result.changes === 0) throw new Error("The channel goal is unavailable.");
+        }
         return null;
       },
     );
