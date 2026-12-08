@@ -513,8 +513,8 @@ export type PageRailPage =
 
 export const PAGE_RAIL_PINNABLE_PAGES = [
   "dashboard",
-  "workflows",
   "tasks",
+  "workflows",
   "schedule",
   "usage",
   "library",
@@ -761,7 +761,7 @@ export function PageRail(props: PageRailProps) {
   });
   const pages = createMemo((): RailPage[] => {
     const list: RailPage[] = [];
-    const { onWorkflows, onTasks, onSchedule } = props;
+    const { onTasks, onWorkflows, onSchedule } = props;
     const onDashboard = props.onDashboard;
     if (onDashboard) {
       const onDashboardWindow = props.onDashboardWindow;
@@ -775,6 +775,9 @@ export function PageRail(props: PageRailProps) {
         ],
       });
     }
+    if (onTasks) {
+      list.push({ id: "tasks", label: t("app.rail.tasks"), icon: ListChecks, open: onTasks });
+    }
     if (onWorkflows) {
       list.push({
         id: "workflows",
@@ -783,9 +786,6 @@ export function PageRail(props: PageRailProps) {
         open: () => onWorkflows(),
         preload: props.onPreloadWorkflows,
       });
-    }
-    if (onTasks) {
-      list.push({ id: "tasks", label: t("app.rail.tasks"), icon: ListChecks, open: onTasks });
     }
     if (onSchedule) {
       list.push({
