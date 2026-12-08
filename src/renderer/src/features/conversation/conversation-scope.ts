@@ -1261,8 +1261,8 @@ export function createConversationViewScope(props: ConversationProps) {
     return live && key !== undefined && live.threadKey === key ? live.text : "";
   };
   const threadVoice = (key: string | undefined): AgentThreadVoice | undefined => {
-    if (props.runtime) return undefined;
     const owned = threadVoiceOwned(key);
+    if (props.runtime && !props.runtime.dictation && !owned) return undefined;
     return {
       phase: owned ? voicePhase() : "idle",
       blocked: !owned && voicePhase() !== "idle",

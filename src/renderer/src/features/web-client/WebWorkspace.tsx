@@ -396,6 +396,7 @@ import type { HostPromptCacheTtlCalls } from "../settings/provider-prompt-cache"
 import { createCommunityCardVisibility } from "../sidebar/community-card";
 import { createSidebarAlertCards, SidebarAlertCards } from "../sidebar/SidebarAlertCards";
 import { ServerUpgradeOffer } from "../sidebar/server-upgrade-offer";
+import { createTasksVoice } from "../tasks/tasks-voice";
 import { isReaderAuthor } from "../team/reader-identity";
 import type { ServerVaultOptions } from "../vault/ServerVaultPanel";
 import { createNearWalletStore } from "../vault/stores/near-wallet-store";
@@ -4207,12 +4208,12 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
                 </>
               }
             >
-              <Show when={tasksOpen() ? server() : undefined}>
-                {(target) => (
+              <Show when={tasksOpen() ? server()?.id : undefined} keyed>
+                {(serverId) => (
                   <Loading>
                     <TasksView
-                      serverId={target().id}
-                      hostName={target().name}
+                      serverId={serverId}
+                      hostName={server()?.name ?? ""}
                       onBack={closeHostPage}
                       source={tasksSource}
                       failureText={remoteAgentError}
@@ -4224,6 +4225,8 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
                         discard: (id, serverId) => runtime.agent.discardDraftAttachment(id, serverId),
                       }}
                       agents={workspace.profiles()}
+                      voice={(controls) => createTasksVoice(controls, runtime)}
+                      voiceEnabled={runtime.dictation}
                       mediaApproval={mediaApproval}
                       onOpenLink={(url) => void openWebLink(url)}
                       onAttachmentAction={(attachment) =>

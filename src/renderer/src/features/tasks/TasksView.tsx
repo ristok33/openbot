@@ -97,6 +97,7 @@ interface TasksViewProps {
   source: TasksSource;
   agents: AgentProfile[];
   voice?: ((controls: TasksVoiceControls) => TasksVoiceAdapter) | undefined;
+  voiceEnabled?: boolean | undefined;
   onOpenLink: (url: string) => void;
   onAttachmentAction: (attachment: AttachmentSummary, action: "open" | "reveal" | "download") => void;
   files?: TaskFiles | undefined;
@@ -587,6 +588,7 @@ export function TasksView(props: TasksViewProps) {
   };
   const voice = untrack(() => props.voice?.(voiceControls));
   const composerVoice = voice && startVoice(voice);
+  const voiceEnabled = () => props.voiceEnabled !== false || (voice !== undefined && voice.phase !== "idle");
   function startVoice(adapter: TasksVoiceAdapter): TasksVoice {
     return {
       get phase() {
@@ -825,7 +827,7 @@ export function TasksView(props: TasksViewProps) {
                 })
               }
               onSend={(text) => sendToTask(taskId, text)}
-              voice={hosted() ? panelVoice : undefined}
+              voice={hosted() && voiceEnabled() ? panelVoice : undefined}
               focusRequest={focusRequest()}
               onStop={() => {
                 const target = input();
@@ -903,7 +905,7 @@ export function TasksView(props: TasksViewProps) {
         if (voice && composerVoice?.phase === "recording") voice.submit();
         else start(state.draft);
       }}
-      voice={composerVoice}
+      voice={voiceEnabled() ? composerVoice : undefined}
       took={took()}
       onTookAgentChange={(id) => {
         if (!pending) return;

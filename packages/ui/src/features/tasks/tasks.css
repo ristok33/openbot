@@ -42,6 +42,14 @@
   padding: var(--openbot-space-1) 0 0;
 }
 
+.tasks-page-composer .mention-picker {
+  top: calc(100% + var(--openbot-space-1));
+  bottom: auto;
+  min-height: 0;
+  padding-bottom: 0;
+  transform-origin: top center;
+}
+
 .tasks-page-composer-agent {
   display: flex;
   min-width: 0;
@@ -304,7 +312,7 @@ html.panel-resizing .tasks-page-side {
 }
 
 .tasks-page[data-empty] .tasks-page-composer.composer-wrap {
-  position: static;
+  position: relative;
 }
 
 .tasks-page-empty-pitch {
