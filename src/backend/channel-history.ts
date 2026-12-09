@@ -703,11 +703,13 @@ export class ChannelHistory {
               : "You have one assignment in a shared OpenBot channel chat. Speak as yourself. Other members stay idle unless assigned work. Ordinary replies do not start work.",
           ...(resumed ? [RESUMED_ASSIGNMENT_NOTE] : []),
           `Current assignment:\n${assignment}`,
+          "requestAuthor gives the sender of this request. Match senders by kind and id. If you only have a generic label, address the sender without a name. Keep raw IDs out of replies.",
           ...(update ? [] : rules),
           JSON.stringify({
             ...(factsChanged ? { channel: channelBlock } : {}),
             agentId: agent.id,
             task: taskFacts,
+            requestAuthor: request?.author ?? null,
             dependencyTasks,
             ...(stoppedTasks.length ? { stoppedTasks } : {}),
           }),

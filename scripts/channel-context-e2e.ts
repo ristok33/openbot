@@ -38,6 +38,8 @@ const { MailboxStore } = await import("../src/backend/mailbox-store");
 const { OpenBotDatabase } = await import("../src/backend/openbot-database");
 
 const PERSON = { id: "local", name: "Alex" };
+const FIRST_MEMBER = { id: "member-one", name: "Team member" };
+const SECOND_MEMBER = { id: "member-two", name: "Team member" };
 const PACKET_STARTS = [
   "You have one assignment in a shared OpenBot channel chat.",
   "You have a new assignment in the same shared OpenBot channel chat.",
@@ -322,6 +324,7 @@ function rows(block: string): { id: string; author: { id: string } }[] {
 function facts(packet: string): {
   channel?: { instructions: string; isolated?: boolean };
   task?: { id?: string; instruction?: string; expectedResult?: string };
+  requestAuthor?: ChannelMessage["author"];
 } {
   return JSON.parse(
     blocks(packet).find((entry) => entry.startsWith('{"channel":') || entry.startsWith('{"agentId":')) ?? "{}",
@@ -391,6 +394,7 @@ async function send(
   text: string,
   replyToMessageId: string | null = null,
   open = false,
+  sender = PERSON,
 ): Promise<string> {
   const before = packets().length;
   await runCauseEffect(
@@ -404,7 +408,7 @@ async function send(
         replyToMessageId,
         attachmentDraftIds: [],
       },
-      PERSON,
+      sender,
     ),
   );
   const packet = await waitFor("the member packet", () => packets()[before]?.text);
@@ -519,7 +523,7 @@ try {
     writeFileSync(join(OUT, `measure-${MEASURE}.json`), `${JSON.stringify(measured, null, 2)}\n`);
     process.stdout.write(`MEASURE ${join(OUT, `measure-${MEASURE}.json`)}\n`);
   } else {
-    const first = await send(channelId, lead.id, "Plan the release checklist.");
+    const first = await send(channelId, lead.id, "Plan the release checklist.", null, false, FIRST_MEMBER);
     record("Lead", first);
     const firstBlocks = blocks(first);
     pass(
@@ -557,7 +561,9 @@ try {
 
     const request = messages(channelId).find((message) => message.message.text === "Plan the release checklist.");
     assert.ok(request, "The first request is not stored.");
-    const reply = await send(channelId, lead.id, "Add the database backup step.", request.id);
+    const reply = await send(channelId, lead.id, "Add the database backup step.", request.id, false, SECOND_MEMBER);
+    assert.deepEqual(firstFacts.requestAuthor, { kind: "member", ...FIRST_MEMBER });
+    assert.deepEqual(facts(reply).requestAuthor, { kind: "member", ...SECOND_MEMBER });
     record("Lead", reply);
     pass("The second packet is a delta", reply.includes("Shared messages after the ones you already have"));
     pass(
