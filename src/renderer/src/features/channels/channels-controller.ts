@@ -434,19 +434,23 @@ export function createChannelsController(env: ChannelsEnvironment) {
         });
     }
   }
-  async function send(input: Extract<ChannelCommand, { type: "send" }>): Promise<ChannelPage> {
+  async function send(input: Extract<ChannelCommand, { type: "send" }>): Promise<ChannelPage | null> {
     const account = env.scopeKey();
     const port = env.port();
     const before = state.page?.channel.id === input.channelId ? state.page.throughSequence : null;
     const channel = await port.agent.channelCommand(input);
-    if (disposed || account !== env.scopeKey()) return port.agent.readChannel({ channelId: input.channelId });
-    const listed = applyChannel(channel);
-    if (!listed) await refreshAfter();
-    else if (state.selectedId === input.channelId) await refreshAfter(false);
-    const page = state.page;
-    return page?.channel.id === input.channelId && (before === null || page.throughSequence > before)
-      ? page
-      : port.agent.readChannel({ channelId: input.channelId });
+    try {
+      if (!disposed && account === env.scopeKey()) {
+        const listed = applyChannel(channel);
+        if (!listed) await refreshAfter();
+        else if (state.selectedId === input.channelId) await refreshAfter(false);
+        const page = state.page;
+        if (page?.channel.id === input.channelId && (before === null || page.throughSequence > before)) return page;
+      }
+      return await port.agent.readChannel({ channelId: input.channelId });
+    } catch {
+      return null;
+    }
   }
   function laterSentMessage(channelId: string, find: (page: ChannelPage) => string | null): Promise<string | null> {
     const account = env.scopeKey();

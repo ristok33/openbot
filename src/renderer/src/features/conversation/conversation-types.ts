@@ -269,7 +269,7 @@ export interface ConversationProps {
 
 export type AgentSendMessageResult = { messageId: string } | { error: string; reference?: string | null };
 
-export type SendMessageResult = AgentSendMessageResult | { unconfirmed: true };
+export type SendMessageResult = AgentSendMessageResult | { accepted: true };
 
 export interface ComposerDraft {
   text: string;

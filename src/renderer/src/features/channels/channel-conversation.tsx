@@ -200,11 +200,11 @@ export function createChannelConversation(env: ChannelConversationEnvironment) {
         attachmentDraftIds,
       });
       const messageId =
-        sentChannelMessageId(after, sequenceBefore, body, env.isOwnSender) ??
+        (after && sentChannelMessageId(after, sequenceBefore, body, env.isOwnSender)) ??
         (await channels.laterSentMessage(channelId, (page) =>
           laterSentChannelMessageId(page, baseline, body, env.isOwnSender),
         ));
-      return messageId ? { messageId } : { unconfirmed: true };
+      return messageId ? { messageId } : { accepted: true };
     } catch (error) {
       const details = errorDetails(error, t("chat.errorStatus.send"));
       return { error: details.message, reference: details.reference };

@@ -840,10 +840,10 @@ function createServerDock(serverId: string, options: { readWhenHidden: boolean }
           replyToMessageId: null,
           attachmentDraftIds: [],
         });
-        if (!disposed && openChannelId() === channelId && channels.state.page?.channel.id !== channelId)
+        if (after && !disposed && openChannelId() === channelId && channels.state.page?.channel.id !== channelId)
           setReadPage(after);
         const messageId =
-          sentChannelMessageId(after, sequenceBefore, text, isOwnSender) ??
+          (after && sentChannelMessageId(after, sequenceBefore, text, isOwnSender)) ??
           (await channels.laterSentMessage(channelId, (page) =>
             laterSentChannelMessageId(page, baseline, text, isOwnSender),
           ));
